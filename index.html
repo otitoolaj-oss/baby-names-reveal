@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Baby Names Reveal</title>
+<meta name="description" content="Tap through to meet our little one and their names.">
+<meta name="theme-color" content="#1F3FD8">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..900;1,7..72,400..900&family=Space+Grotesk:wght@400..700&display=swap">
+<style>
+  /* Full-screen story, one slide at a time, like a year-in-review. */
+  :root {
+    --white: #FFFFFF;
+    --ink: #0E1A4F;
+    --blue: #1F3FD8;
+    --sky: #E3EAFF;
+    --soft: #4A557F;
+    --display: 'Literata', Georgia, 'Times New Roman', serif;
+    --body: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--ink); }
+  body { font-family: var(--body); color: var(--white); overflow: hidden; -webkit-tap-highlight-color: transparent; user-select: none; }
+  .display { font-family: var(--display); }
+
+  .stage { position: fixed; inset: 0; display: flex; justify-content: center; }
+  .story { position: relative; width: 100%; max-width: 480px; height: 100%; overflow: hidden; }
+
+  /* progress */
+  .bars { position: absolute; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 12px; right: 12px; display: flex; gap: 5px; }
+  .bar { flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.35); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--white); }
+  .story.on-light .bar { background: rgba(14,26,79,.2); }
+  .story.on-light .bar i { background: var(--ink); }
+  .brand { position: absolute; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 26px); left: 16px; font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; opacity: .85; }
+  .story.on-light .brand { color: var(--ink); }
+
+  /* slides */
+  .slide { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 96px 28px calc(env(safe-area-inset-bottom, 0px) + 64px); opacity: 0; visibility: hidden; transition: opacity .35s ease; }
+  .slide.active { opacity: 1; visibility: visible; }
+  .bg-blue { background: var(--blue); color: var(--white); }
+  .bg-ink { background: var(--ink); color: var(--white); }
+  .bg-sky { background: var(--sky); color: var(--ink); }
+  .bg-white { background: var(--white); color: var(--ink); }
+
+  .kicker { font-size: 15px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; margin: 0 0 18px; opacity: .85; }
+  .big { margin: 0; font-weight: 800; font-size: clamp(44px, 13vw, 64px); line-height: .98; letter-spacing: -.03em; }
+  .huge { margin: 0; font-weight: 800; font-size: clamp(64px, 22vw, 112px); line-height: .9; letter-spacing: -.04em; word-break: break-word; }
+  .sub { margin: 22px 0 0; font-size: 19px; line-height: 1.45; max-width: 30ch; }
+  .muted { opacity: .8; }
+
+  .stat { display: flex; flex-direction: column; gap: 6px; padding: 18px 0; border-top: 2px solid currentColor; }
+  .stat:last-child { border-bottom: 2px solid currentColor; }
+  .stat span { font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; opacity: .8; }
+  .stat b { font-family: var(--display); font-size: 30px; line-height: 1.1; font-weight: 700; }
+
+  .chip { align-self: flex-start; display: inline-block; padding: 10px 18px; border-radius: 999px; font-weight: 700; font-size: 15px; letter-spacing: .04em; border: 2px solid currentColor; }
+  .meaning { margin: 26px 0 0; padding: 20px 22px; border-radius: 20px; font-family: var(--display); font-style: italic; font-weight: 600; font-size: 26px; line-height: 1.25; }
+  .bg-blue .meaning { background: var(--white); color: var(--blue); box-shadow: 6px 6px 0 var(--ink); }
+  .bg-ink .meaning { background: var(--sky); color: var(--ink); box-shadow: 6px 6px 0 var(--blue); }
+  .bg-sky .meaning, .bg-white .meaning { background: var(--blue); color: var(--white); box-shadow: 6px 6px 0 var(--ink); }
+  .name-h { margin: 0; font-weight: 800; font-size: clamp(36px, 11.3vw, 48px); line-height: .95; letter-spacing: -.03em; overflow-wrap: anywhere; }
+  .name-h.solo { font-size: clamp(56px, 18.5vw, 80px); }
+  .bg-white .name-h { color: var(--blue); }
+  .squiggle { display: block; width: 220px; height: 24px; margin-top: 14px; color: currentColor; }
+  .bg-white .squiggle { color: var(--ink); }
+  .say { margin: 14px 0 0; font-size: 17px; opacity: .85; }
+  .from { margin: 18px 0 0; font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+
+  /* motion: letters rise in when a slide opens */
+  .rise { display: inline-block; opacity: 0; transform: translateY(.5em) rotate(4deg); }
+  .slide.active .rise { animation: rise .6s cubic-bezier(.2,.9,.3,1.2) forwards; }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  .pop { opacity: 0; transform: scale(.9); }
+  .slide.active .pop { animation: pop .5s ease-out forwards; animation-delay: var(--d, .5s); }
+  @keyframes pop { to { opacity: 1; transform: none; } }
+
+  /* shapes */
+  .blob { position: absolute; border-radius: 50%; pointer-events: none; }
+  .slide.active .blob { animation: drift 9s ease-in-out infinite alternate; }
+  @keyframes drift { to { transform: translate(18px, -24px) scale(1.08); } }
+  .spark { position: absolute; pointer-events: none; }
+
+  .polaroid { align-self: center; background: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 8px 8px 0 var(--ink); padding: 10px 10px 36px; transform: rotate(-3deg); width: min(72%, 300px); margin-bottom: 28px; }
+  .polaroid img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+
+  /* start + end */
+  .start-btn, .end-btn { font: inherit; font-weight: 700; font-size: 18px; border: 3px solid var(--ink); border-radius: 999px; padding: 16px 28px; min-height: 56px; cursor: pointer; box-shadow: 5px 5px 0 var(--ink); }
+  .start-btn { background: var(--white); color: var(--blue); align-self: flex-start; margin-top: 34px; }
+  .end-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; justify-content: center; }
+  .end-btn { background: var(--blue); color: var(--white); }
+  .end-btn.alt { background: var(--white); color: var(--ink); }
+  .start-btn:focus-visible, .end-btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 3px; }
+
+  .hint { position: absolute; z-index: 5; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); left: 0; right: 0; text-align: center; font-size: 13px; opacity: .7; pointer-events: none; }
+  .story.on-light .hint { color: var(--ink); }
+
+  .sound { position: absolute; z-index: 7; top: calc(env(safe-area-inset-top, 0px) + 20px); right: 12px; width: 44px; height: 44px; border-radius: 50%; border: 0; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.18); color: inherit; cursor: pointer; }
+  .story.on-light .sound { background: rgba(14,26,79,.08); color: var(--ink); }
+  .sound[hidden] { display: none; }
+  .sound .x { display: none; }
+  .sound.muted .x { display: inline; }
+  .sound.muted .wave { display: none; }
+  .sound:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+  .tap { position: absolute; z-index: 4; top: 60px; bottom: 0; }
+  .tap.prev { left: 0; width: 32%; }
+  .tap.next { right: 0; width: 68%; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rise, .pop { opacity: 1 !important; transform: none !important; animation: none !important; }
+    .slide.active .blob { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="story" id="story" aria-live="polite">
+    <div class="bars" id="bars" aria-hidden="true"></div>
+    <div class="brand" aria-hidden="true">Baby Names. Reveal</div>
+    <div id="slides"></div>
+    <button class="tap prev" id="tap-prev" aria-label="Previous slide" style="background:none;border:0"></button>
+    <button class="tap next" id="tap-next" aria-label="Next slide" style="background:none;border:0"></button>
+    <div class="hint" id="hint">Tap to continue · hold to pause</div>
+    <button type="button" class="sound" id="sound-btn" aria-label="Mute music" hidden>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"></path><path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7"></path><path class="wave" d="M18.5 5.5a9 9 0 0 1 0 13"></path><path class="x" d="m16 9 5 6M21 9l-5 6"></path></svg>
+    </button>
+    <audio id="bgm" loop preload="auto"></audio>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   EDIT HERE. Everything below is sample data.
+   Add or remove names; the story adjusts automatically.
+   ============================================================ */
+var BABY = {
+  surname: 'Surname',
+  parents: 'Mum & Dad',
+  intro: '7 days ago, someone new walked into our world. Tap through to meet them properly.',
+  statsTitle: 'The week so far',
+  tease: 'The names.',
+  photo: 'photo.svg',
+  photoAlt: 'Drawing of a sleeping baby in a hat',
+  music: '', // optional: an audio file you have the right to use, e.g. 'music.mp3'
+  names: [
+    { name: "Ayọ̀", meaning: "Joy" },
+    { name: "Ìfẹ́", meaning: "Love" },
+    { name: "Sample", meaning: "" } // leave the meaning empty if there isn't one
+  ],
+  stats: [
+    { label: 'Most played sound', value: 'Mum’s voice' },
+    { label: 'Top activity', value: 'Sleeping and eating' }
+  ]
+};
+/* ============================================================ */
+
+(function () {
+  var themes = ['bg-blue', 'bg-ink', 'bg-sky', 'bg-white'];
+  var DURATION = 5000;
+  var slidesEl = document.getElementById('slides');
+  var barsEl = document.getElementById('bars');
+  var story = document.getElementById('story');
+  var hint = document.getElementById('hint');
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function risingWord(text, cls) {
+    var h = el('h2', cls + ' display');
+    var n = 0;
+    String(text).split(' ').forEach(function (word, w) {
+      if (w > 0) h.appendChild(document.createTextNode(' '));
+      var wrap = el('span'); wrap.style.display = 'inline-block'; wrap.style.whiteSpace = 'nowrap';
+      (word.match(/\P{M}\p{M}*/gu) || []).forEach(function (ch) {
+        var s = el('span', 'rise', ch);
+        s.style.animationDelay = (0.04 * n++ + 0.15) + 's';
+        wrap.appendChild(s);
+      });
+      h.appendChild(wrap);
+    });
+    return h;
+  }
+  function spark(color, size, pos) {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', size); s.setAttribute('height', size);
+    s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'spark');
+    Object.keys(pos).forEach(function (k) { s.style[k] = pos[k]; });
+    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', 'M12 2 C13 8 16 11 22 12 C16 13 13 16 12 22 C11 16 8 13 2 12 C8 11 11 8 12 2 Z');
+    p.setAttribute('fill', color);
+    s.appendChild(p);
+    return s;
+  }
+  function blob(color, size, pos) {
+    var b = el('div', 'blob');
+    b.style.background = color; b.style.width = size; b.style.height = size;
+    Object.keys(pos).forEach(function (k) { b.style[k] = pos[k]; });
+    b.setAttribute('aria-hidden', 'true');
+    return b;
+  }
+
+  var slides = [];
+  function add(theme, build, opts) {
+    var s = el('section', 'slide ' + theme);
+    s.setAttribute('aria-roledescription', 'slide');
+    build(s);
+    slides.push({ node: s, light: theme === 'bg-sky' || theme === 'bg-white', auto: !(opts && opts.manual) });
+    slidesEl.appendChild(s);
+  }
+
+  // 1. start
+  add('bg-blue', function (s) {
+    s.appendChild(blob('rgba(255,255,255,.12)', '320px', { top: '-80px', right: '-120px' }));
+    s.appendChild(spark('#FFFFFF', 46, { top: '22%', right: '14%' }));
+    s.appendChild(el('p', 'kicker', 'Your story is ready'));
+    s.appendChild(risingWord('Meet Baby ' + BABY.surname, 'big'));
+    s.appendChild(el('p', 'sub pop', BABY.intro));
+    var b = el('button', 'start-btn pop', 'Tap to start');
+    b.style.setProperty('--d', '.9s'); b.type = 'button'; b.id = 'start-btn';
+    s.appendChild(b);
+  }, { manual: true });
+
+  // 2. stats
+  add('bg-ink', function (s) {
+    s.appendChild(blob('rgba(31,63,216,.55)', '360px', { bottom: '-140px', left: '-120px' }));
+    s.appendChild(el('p', 'kicker', BABY.statsTitle));
+    var list = el('div', 'pop'); list.style.setProperty('--d', '.2s');
+    BABY.stats.forEach(function (st) {
+      var row = el('div', 'stat');
+      row.appendChild(el('span', null, st.label));
+      row.appendChild(el('b', null, st.value));
+      list.appendChild(row);
+    });
+    s.appendChild(list);
+  });
+
+  // 3. tease
+  add('bg-sky', function (s) {
+    s.appendChild(spark('#1F3FD8', 60, { top: '18%', left: '12%' }));
+    s.appendChild(spark('#1F3FD8', 26, { bottom: '24%', right: '16%' }));
+    s.appendChild(el('p', 'kicker', 'But you came for one thing'));
+    s.appendChild(risingWord(BABY.tease, 'huge'));
+    s.appendChild(el('p', 'sub pop', BABY.names.length + (BABY.names.length === 1 ? ' name. Here it is.' : ' names. Here they are.')));
+  });
+
+  // 4. each name
+  BABY.names.forEach(function (n, i) {
+    var theme = ['bg-blue', 'bg-white', 'bg-ink'][i % 3];
+    add(theme, function (s) {
+      var c = theme === 'bg-white' ? '#1F3FD8' : '#FFFFFF';
+      s.appendChild(blob(theme === 'bg-white' ? '#E3EAFF' : 'rgba(255,255,255,.1)', '300px', { top: '-60px', right: '-110px' }));
+      s.appendChild(spark(c, 34, { top: '20%', right: '12%' }));
+      var chip = el('span', 'chip', 'Name ' + (i + 1) + ' of ' + BABY.names.length);
+      s.appendChild(chip);
+      var h = risingWord(n.name, 'name-h'); h.style.marginTop = '22px';
+      if (!n.meaning) h.classList.add('solo');
+      s.appendChild(h);
+      if (n.meaning) {
+        var m = el('p', 'meaning pop', '\u201c' + n.meaning + '\u201d'); m.style.setProperty('--d', '.9s');
+        s.appendChild(m);
+      } else {
+        var sq = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        sq.setAttribute('viewBox', '0 0 300 22'); sq.setAttribute('preserveAspectRatio', 'none'); sq.setAttribute('aria-hidden', 'true');
+        sq.setAttribute('class', 'squiggle pop'); sq.style.setProperty('--d', '.9s');
+        var sp = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        sp.setAttribute('d', 'M4 12 Q 22 0 40 12 T 76 12 T 112 12 T 148 12 T 184 12 T 220 12 T 256 12 T 292 12');
+        sp.setAttribute('fill', 'none'); sp.setAttribute('stroke', 'currentColor'); sp.setAttribute('stroke-width', '4'); sp.setAttribute('stroke-linecap', 'round');
+        sq.appendChild(sp); s.appendChild(sq);
+      }
+    });
+  });
+
+  // 5. full name + photo
+  add('bg-blue', function (s) {
+    s.appendChild(blob('rgba(255,255,255,.12)', '380px', { bottom: '-160px', right: '-140px' }));
+    s.appendChild(spark('#FFFFFF', 40, { top: '16%', left: '10%' }));
+    var pol = el('div', 'polaroid pop'); pol.style.setProperty('--d', '.15s');
+    var img = el('img'); img.src = BABY.photo; img.alt = BABY.photoAlt; img.width = 760; img.height = 760;
+    pol.appendChild(img); s.appendChild(pol);
+    s.appendChild(el('p', 'kicker', 'Welcome to the world'));
+    var full = BABY.names.map(function (n) { return n.name; }).join(' ') + ' ' + BABY.surname;
+    var h = el('h2', 'big display pop', full); h.style.setProperty('--d', '.5s'); h.style.fontSize = 'clamp(22px, 6.7vw, 28px)'; h.style.lineHeight = '1.15';
+    s.appendChild(h);
+  });
+
+  // 6. end
+  add('bg-white', function (s) {
+    s.style.alignItems = 'center'; s.style.textAlign = 'center';
+    s.appendChild(spark('#1F3FD8', 64, { top: '20%', left: 'calc(50% - 32px)' }));
+    s.appendChild(risingWord('Thank you for being here.', 'big'));
+    s.appendChild(el('p', 'sub pop', 'With joy & gratitude, ' + BABY.parents + '.'));
+    var row = el('div', 'end-row pop'); row.style.setProperty('--d', '.9s');
+    var again = el('button', 'end-btn', 'Watch again'); again.type = 'button'; again.id = 'replay-btn';
+    row.appendChild(again);
+    s.appendChild(row);
+  }, { manual: true });
+
+  // progress bars
+  slides.forEach(function () { var b = el('div', 'bar'); b.appendChild(el('i')); barsEl.appendChild(b); });
+  var fills = barsEl.querySelectorAll('.bar i');
+
+  var bgm = document.getElementById('bgm');
+  if (BABY.music) bgm.src = BABY.music;
+  var soundBtn = document.getElementById('sound-btn');
+  var muted = false, musicOn = false, fadeT = null, TARGET = 0.55;
+  function fadeTo(v, ms) {
+    clearInterval(fadeT);
+    var start = bgm.volume, t0 = performance.now();
+    fadeT = setInterval(function () {
+      var k = Math.min(1, (performance.now() - t0) / ms);
+      bgm.volume = Math.max(0, Math.min(1, start + (v - start) * k));
+      if (k >= 1) clearInterval(fadeT);
+    }, 50);
+  }
+  function startMusic() {
+    if (!BABY.music) return;
+    if (musicOn) { fadeTo(muted ? 0 : TARGET, 800); return; }
+    musicOn = true; soundBtn.hidden = false;
+    bgm.volume = 0;
+    var pr = bgm.play();
+    if (pr && pr.catch) pr.catch(function () { musicOn = false; soundBtn.hidden = true; });
+    if (!muted) fadeTo(TARGET, 2000);
+  }
+  soundBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    muted = !muted;
+    soundBtn.classList.toggle('muted', muted);
+    soundBtn.setAttribute('aria-label', muted ? 'Play music' : 'Mute music');
+    if (muted) fadeTo(0, 400); else { if (bgm.paused) bgm.play().catch(function () {}); fadeTo(TARGET, 600); }
+  });
+
+  var idx = 0, timer = null, startAt = 0, elapsed = 0, paused = false, raf = null;
+
+  function paintBars() {
+    for (var i = 0; i < fills.length; i++) {
+      fills[i].style.width = i < idx ? '100%' : (i > idx ? '0%' : fills[i].style.width);
+    }
+  }
+  function tick() {
+    if (paused || !slides[idx].auto) return;
+    var t = elapsed + (performance.now() - startAt);
+    var p = Math.min(1, t / DURATION);
+    fills[idx].style.width = (p * 100) + '%';
+    if (p >= 1) { next(); return; }
+    raf = requestAnimationFrame(tick);
+  }
+  function show(i) {
+    cancelAnimationFrame(raf);
+    idx = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, k) {
+      s.node.classList.toggle('active', k === idx);
+      s.node.setAttribute('aria-hidden', k === idx ? 'false' : 'true');
+    });
+    story.classList.toggle('on-light', slides[idx].light);
+    fills[idx].style.width = slides[idx].auto ? '0%' : '100%';
+    paintBars();
+    hint.hidden = !slides[idx].auto;
+    if (musicOn && !muted) fadeTo(idx === slides.length - 1 ? 0.25 : TARGET, 1500);
+    elapsed = 0; startAt = performance.now(); paused = false;
+    if (slides[idx].auto) raf = requestAnimationFrame(tick);
+  }
+  function next() { if (idx < slides.length - 1) show(idx + 1); }
+  function prev() { show(idx - 1); }
+
+  document.getElementById('tap-next').addEventListener('click', function () { if (idx === 0) { startMusic(); return show(1); } next(); });
+  document.getElementById('tap-prev').addEventListener('click', prev);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft') prev();
+  });
+
+  // hold to pause
+  function hold() { if (musicOn) bgm.pause(); if (!slides[idx].auto || paused) return; paused = true; elapsed += performance.now() - startAt; cancelAnimationFrame(raf); }
+  function release() { if (musicOn && !muted) bgm.play().catch(function () {}); if (!paused) return; paused = false; startAt = performance.now(); raf = requestAnimationFrame(tick); }
+  story.addEventListener('pointerdown', function () { holdT = setTimeout(hold, 220); });
+  var holdT = null;
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+    story.addEventListener(ev, function () { clearTimeout(holdT); release(); });
+  });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) hold(); else release(); });
+
+  slidesEl.addEventListener('click', function (e) {
+    if (e.target.id === 'start-btn') { e.stopPropagation(); startMusic(); show(1); }
+    if (e.target.id === 'replay-btn') { e.stopPropagation(); startMusic(); show(1); }
+  });
+  // buttons sit above the tap zones
+  ['start-btn', 'replay-btn'].forEach(function (id) {
+    var b = document.getElementById(id); b.style.position = 'relative'; b.style.zIndex = 6;
+  });
+
+  show(0);
+})();
+</script>
+</body>
+</html>
